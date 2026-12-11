@@ -12,6 +12,7 @@ export const supplement = {
   bundle:'REEL.tcd VENUE.json MANIFEST.json OUTPUT.json PROGRAM ...',
   'verify-bundle':'REEL.tcd VENUE.json BUNDLE.json',
   damage:'REEL.tcd [FROM UNTIL]',
+  pairs:'REEL.tcd [PROGRAM]',
   calls:'REEL.tcd VENUE.json CALLS.json [MILLISECOND]',
   handover:'REEL.tcd OLD-VENUE.json NEW-VENUE.json SELECTION.json',
 };
@@ -52,6 +53,18 @@ export async function supplemental(command:string,args:string[]):Promise<unknown
     const reel=await readReel(file!);
     if (a!==undefined) return damage(reel,index(a,reel.medium.bytes),index(b!,reel.medium.bytes));
     return damage(reel);
+  }
+  if (command==='pairs') {
+    size(args,1,2);
+    const reel=await readReel(file!);
+    if (a===undefined) return {pairs:reel.pairs};
+    const wanted=name(a);
+    const found=reel.pairs.find(entry=>entry.program===wanted);
+    if (!found) {
+      if (!reel.chapters.some(ch=>ch.name===wanted)) fail('program-name','原卷未收录该节目');
+      return {program:wanted,groups:[]};
+    }
+    return found;
   }
   if (command==='calls') {
     size(args,3,4);

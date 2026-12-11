@@ -4,7 +4,7 @@ import { fail } from '../score/value.js';
 import { chapterOf } from './handoff.js';
 
 interface SourceItem extends Span {
-  kind:'start'|'end'|'cue'|'hold'|'release'|'review';
+  kind:'start'|'end'|'cue'|'hold'|'release'|'review'|'pair';
   sequence:number|null;
 }
 interface Overlap {
@@ -19,10 +19,15 @@ export function trace(report:IntakeReport, program:string) {
   for (const action of chapter.actions) {
     rows.push({...action.origin,kind:action.event.kind,sequence:action.event.sequence});
   }
+  for (const pair of chapter.pairs) {
+    for (const source of [...pair.sources,...pair.pending]) {
+      rows.push({...source.origin,kind:'pair',sequence:source.event.sequence});
+    }
+  }
   if (chapter.ended) rows.push({...chapter.ended,kind:'end',sequence:null});
   if (chapter.review) rows.push({...chapter.review.origin,kind:'review',sequence:chapter.review.event.sequence});
   const issues=report.issues.filter(i=>i.program===program);
-  return {program,rows,issues,hazards:chapter.hazards};
+  return {program,rows,issues,hazards:chapter.hazards,pairs:chapter.pairs};
 }
 export function covering(report:IntakeReport, program:string, from:number, until:number) {
   if (!Number.isSafeInteger(from) || !Number.isSafeInteger(until) || from<0 ||

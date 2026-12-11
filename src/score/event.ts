@@ -8,10 +8,12 @@ export interface Lane {
   safe:number;
 }
 export type DeskMode = 'rehearsal'|'performance';
+export type PairSlot = 'a'|'b';
 export type Intent =
   | {kind:'open';show:string;revision:number;mode:DeskMode;lanes:Lane[]}
   | {kind:'part';program:string;duration:number}
   | {kind:'cue';program:string;at:number;lane:string;level:number;fade:number}
+  | {kind:'pair';program:string;group:number;slot:PairSlot;at:number;lane:string;level:number;fade:number}
   | {kind:'hold';program:string;at:number;reason:string}
   | {kind:'release';program:string;at:number}
   | {kind:'end';program:string}
@@ -22,6 +24,7 @@ const KEYS={
   open:['show','revision','mode','lanes'],
   part:['program','duration'],
   cue:['program','at','lane','level','fade'],
+  pair:['program','group','slot','at','lane','level','fade'],
   hold:['program','at','reason'],
   release:['program','at'],
   end:['program'],
@@ -54,5 +57,12 @@ export function event(value:unknown):CueEvent {
   const at=integer(v.at,0,MAX_TIME);
   if (kind==='release') return {kind,sequence,program,at};
   if (kind==='hold') return {kind,sequence,program,at,reason:text(v.reason,320)};
-  return {kind,sequence,program,at,lane:name(v.lane),level:integer(v.level,0,1000),fade:integer(v.fade,0,60_000)};
+  const cueBody={at,lane:name(v.lane),level:integer(v.level,0,1000),fade:integer(v.fade,0,60_000)};
+  if (kind==='pair') {
+    const group=integer(v.group,1,16384);
+    const slot=enumValue(v.slot,['a','b'] as const);
+    if (group>=sequence) fail('pair-group','合提示动作号必须小于记录序号');
+    return {kind,sequence,program,group,slot,...cueBody};
+  }
+  return {kind,sequence,program,...cueBody};
 }

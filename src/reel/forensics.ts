@@ -45,5 +45,5 @@ export function damage(report:IntakeReport,from=0,until=report.medium.bytes) {
   }
   const unassigned=boxes.filter(b=>!assigned.has(b));
   return {range:view,sha256:report.medium.sha256,sections,unassigned,
-    missing:report.missing.filter(m=>intersects(m,view))};
+    missing:report.missing.filter(m=>intersects(m,view)),pairs:report.pairs};
 }

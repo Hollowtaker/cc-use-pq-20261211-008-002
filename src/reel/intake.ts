@@ -1,6 +1,6 @@
 import { type CarrierFrame, type ReelSummary, Scanner, type Span } from './transport.js';
 import { type CueEvent, event } from '../score/event.js';
-import { type Action, Chapter, type ChapterReport } from '../score/timeline.js';
+import { type Action, Chapter, type ChapterReport, type PairReport } from '../score/timeline.js';
 import { DeskError, decode, digest, fail, parse, stable } from '../score/value.js';
 
 type Show=Extract<CueEvent,{kind:'open'}>;
@@ -23,6 +23,7 @@ export interface IntakeReport {
   missing:Missing[];
   issues:Issue[];
   chapters:ChapterReport[];
+  pairs:{program:string;groups:PairReport[]}[];
 }
 
 export class Intake {
@@ -51,7 +52,9 @@ export class Intake {
     return {medium,show:this.show && structuredClone(this.show),complete:this.operator!==null,
       operator:this.operator,expectedSequence:this.expected,duplicates:this.duplicates,
       missing:this.missing.map(r=>({...r})),issues:this.issues.map(r=>({...r})),
-      chapters:[...this.chapters.values()].map(c=>c.view())};
+      chapters:[...this.chapters.values()].map(c=>c.view()),
+      pairs:[...this.chapters.values()].map(c=>({program:c.name,groups:c.pairReports()}))
+        .filter(entry=>entry.groups.length>0)};
   }
 
   private problem(code:string, origin:Span, sequence:number|null, affected:Chapter|null=this.current):void {
@@ -132,6 +135,7 @@ export class Intake {
     if (!chapter || (row.kind!=='check' && chapter!==this.current)) fail('program','记录不属于当前节目的有效范围');
     if (row.kind==='end') chapter.close({event:row,origin});
     else if (row.kind==='check') chapter.check({event:row,origin});
+    else if (row.kind==='pair') chapter.pair({event:row,origin});
     else chapter.add({event:row as Action,origin});
   }
 }

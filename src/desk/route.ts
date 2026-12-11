@@ -54,6 +54,6 @@ export function collectReview(report:IntakeReport, sheet:Venue) {
     return {program:chapter.name,review:chapter.review?.event.reviewer ?? null,decision:decision.state,
       first:chapter.started.from,last:chapter.ended?.until ?? null,
       problems:decision.problems.map(p=>({...p,frame:chapter.actions.find(a=>a.event.sequence===p.sequence)?.origin ?? null})),
-      warnings:decision.reasons,usage:laneHistory(report.show?.lanes ?? [],chapter)};
+      warnings:decision.reasons,usage:laneHistory(report.show?.lanes ?? [],chapter),pairs:chapter.pairs};
   });
 }

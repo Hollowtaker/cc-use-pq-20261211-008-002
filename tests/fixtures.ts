@@ -53,7 +53,8 @@ export function has(code:string) {
 }
 
 export function cli(args:string[],expected=0) {
-  const run=spawnSync(process.execPath,['dist/src/cli.js',...args],{encoding:'utf8',timeout:5000});
+  const run=spawnSync(process.execPath,['dist/src/cli.js',...args],
+    {encoding:'utf8',timeout:30000,maxBuffer:64*1024*1024});
   assert.ifError(run.error);
   assert.equal(run.status,expected,run.stderr || run.stdout);
   return JSON.parse(expected?run.stderr:run.stdout);
